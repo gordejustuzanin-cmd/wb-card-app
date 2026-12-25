@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111113" />
+  <link rel="manifest" href="manifest.json" />
+  <title>WB Card Studio</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111113;
+      color: #f4f4f5;
+      padding-bottom: 40px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 4px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      background: #7c3aed;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-weight: 600;
+    }
+    .card {
+      background: #1b1b1f;
+      border: 1px solid #2c2c34;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      color: #a1a1aa;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: #111113;
+      border: 1px solid #32323a;
+      color: #fff;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 15px;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    .upload-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 14px;
+      background: #27272e;
+      border: 2px dashed #52525b;
+      border-radius: 12px;
+      color: #e4e4e7;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .preset {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      color: #fff;
+    }
+    .preset.active { border-color: #a855f7; }
+    .p-dark { background: linear-gradient(135deg, #18181b, #3b0764); }
+    .p-rose { background: linear-gradient(135deg, #4c0519, #be185d); }
+    .p-light { background: linear-gradient(135deg, #e4e4e7, #c4b5fd); color: #18181b; }
+    button.main-btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #7c3aed, #db2777);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+    button.secondary-btn {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      background: #27272e;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .preview-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    canvas {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      border-radius: 12px;
+      background: #000;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    }
+    .check-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: #d4d4d8;
+      line-height: 1.5;
+    }
+    .ok { color: #4ade80; }
+    .warn { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <h1>WB Card Studio <span class="badge">PWA</span></h1>
+
+  <div class="card">
+    <label>1. Фото товара (из галереи или с камеры)</label>
+    <label class="upload-btn" for="photoInput" id="uploadLabel">📷 Выбрать или сфотографировать</label>
+    <input type="file" id="photoInput" accept="image/*" />
+  </div>
+
+  <div class="card">
+    <label>2. Заголовок товара</label>
+    <input type="text" id="titleInput" placeholder="Например: Браслет из лавы и гематита" value="Браслет из натуральных камней" />
+
+    <label>3. Преимущества (каждое с новой строки)</label>
+    <textarea id="bulletsInput">Родонит, гематит и лава
+Ручная сборка на прочной резинке
+Подойдёт на подарок</textarea>
+
+    <label>4. Стиль фона</label>
+    <div class="presets">
+      <div class="preset p-dark active" data-theme="dark">Тёмный люкс</div>
+      <div class="preset p-rose" data-theme="rose">Розовый акцент</div>
+      <div class="preset p-light" data-theme="light">Светлый</div>
+    </div>
+
+    <button class="main-btn" id="renderBtn">Собрать карточку 900×1200</button>
+  </div>
+
+  <div class="card">
+    <label>Предпросмотр (формат Wildberries 3:4)</label>
+    <div class="preview-wrap">
+      <canvas id="canvas" width="900" height="1200"></canvas>
+    </div>
+    <ul class="check-list" id="checkList"></ul>
+    <button class="secondary-btn" id="downloadBtn">⬇️ Сохранить PNG в телефон</button>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const photoInput = document.getElementById('photoInput');
+    const uploadLabel = document.getElementById('uploadLabel');
+    const titleInput = document.getElementById('titleInput');
+    const bulletsInput = document.getElementById('bulletsInput');
+    const checkList = document.getElementById('checkList');
+    const presets = document.querySelectorAll('.preset');
+
+    let userImg = null;
+    let currentTheme = 'dark';
+
+    const themes = {
+      dark: { bg1: '#0f0f14', bg2: '#3b0764', accent: '#c084fc', text: '#ffffff', sub: '#e4e4e7', card: 'rgba(255,255,255,0.1)' },
+      rose: { bg1: '#2e0614', bg2: '#9d174d', accent: '#fbcfe8', text: '#ffffff', sub: '#fce7f3', card: 'rgba(255,255,255,0.12)' },
+      light: { bg1: '#f4f4f5', bg2: '#ddd6fe', accent: '#6d28d9', text: '#18181b', sub: '#27272a', card: 'rgba(255,255,255,0.75)' }
+    };
+
+    presets.forEach(p => {
+      p.addEventListener('click', () => {
+        presets.forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        currentTheme = p.dataset.theme;
+        drawCard();
+      });
+    });
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          userImg = img;
+          uploadLabel.textContent = '✅ Фото загружено: ' + file.name;
+          drawCard();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapText(text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let curY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, curY);
+          line = words[n] + ' ';
+          curY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, curY);
+      return curY + lineHeight;
+    }
+
+    function drawCard() {
+      const t = themes[currentTheme];
+      const W = 900, H = 1200;
+
+      // Градиентный фон
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, t.bg1);
+      grad.addColorStop(1, t.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Декоративное свечение
+      const glow = ctx.createRadialGradient(W / 2, 540, 40, W / 2, 540, 420);
+      glow.addColorStop(0, currentTheme === 'light' ? 'rgba(124,58,237,0.18)' : 'rgba(216,180,254,0.28)');
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Заголовок
+      const title = titleInput.value.trim() || 'Название товара';
+      ctx.fillStyle = t.text;
+      ctx.font = 'bold 58px sans-serif';
+      ctx.textAlign = 'center';
+      wrapText(title, W / 2, 110, 800, 68);
+
+      // Зона фото товара
+      const imgBoxX = 95, imgBoxY = 230, imgBoxW = 710, imgBoxH = 580;
+      ctx.save();
+      roundRect(imgBoxX, imgBoxY, imgBoxW, imgBoxH, 42);
+      ctx.fillStyle = currentTheme === 'light' ? '#ffffff' : 'rgba(0,0,0,0.35)';
+      ctx.fill();
+      ctx.clip();
+
+      if (userImg) {
+        const scale = Math.min(imgBoxW / userImg.width, imgBoxH / userImg.height);
+        const dw = userImg.width * scale;
+        const dh = userImg.height * scale;
+        ctx.drawImage(userImg, imgBoxX + (imgBoxW - dw) / 2, imgBoxY + (imgBoxH - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = t.sub;
+        ctx.font = '34px sans-serif';
+        ctx.fillText('Загрузите фото товара', W / 2, imgBoxY + imgBoxH / 2);
+      }
+      ctx.restore();
+
+      // Преимущества
+      const bullets = bulletsInput.value
+        .split('\n')
+        .map(b => b.trim())
+        .filter(Boolean)
+        .slice(0, 4);
+
+      let startY = 860;
+      bullets.forEach((b) => {
+        roundRect(80, startY, 740, 74, 22);
+        ctx.fillStyle = t.card;
+        ctx.fill();
+
+        ctx.fillStyle = t.accent;
+        ctx.font = 'bold 34px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('✦', 112, startY + 49);
+
+        ctx.fillStyle = t.text;
+        ctx.font = '600 30px sans-serif';
+        ctx.fillText(b.slice(0, 38), 160, startY + 48);
+
+        startY += 88;
+      });
+
+      // Проверка макета
+      const checks = [];
+      checks.push(userImg ? '<li class="ok">Фото загружено</li>' : '<li class="warn">Фото ещё не выбрано</li>');
+      checks.push(title.length <= 36 ? '<li class="ok">Заголовок короткий и читаемый</li>' : '<li class="warn">Заголовок длинный — лучше сократить до 36 символов</li>');
+      checks.push(bullets.length >= 2 && bullets.length <= 4 ? '<li class="ok">Оптимальное число преимуществ (' + bullets.length + ')</li>' : '<li class="warn">Лучше оставить 2–4 коротких пункта</li>');
+      checks.push('<li class="ok">Размер карточки: 900×1200 (формат WB)</li>');
+      checkList.innerHTML = checks.join('');
+    }
+
+    document.getElementById('renderBtn').addEventListener('click', drawCard);
+    titleInput.addEventListener('input', drawCard);
+    bulletsInput.addEventListener('input', drawCard);
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'wb-card-900x1200.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    drawCard();
+  </script>
+</body>
+</html>
