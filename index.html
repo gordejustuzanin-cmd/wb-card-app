@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f5ece6" />
+  <link rel="manifest" href="manifest.json" />
+  <title>WB Card Studio — Серия карточек</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 14px;
+      font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #141214; color: #f5f2f0; padding-bottom: 56px;
+    }
+    h1 { font-size: 19px; margin: 4px 0 12px; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 10px; background: #9b6b6c; padding: 3px 8px; border-radius: 99px; font-weight: 700; letter-spacing: 0.4px; }
+    .card {
+      background: #1f1c1e; border: 1px solid #352f32;
+      border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    }
+    label { display: block; font-size: 12px; color: #c7bdb9; margin-bottom: 6px; font-weight: 600; }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%; background: #121011; border: 1px solid #3c3437; color: #fff;
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px; font-family: inherit;
+    }
+    .upload-btn {
+      display: block; width: 100%; text-align: center; padding: 13px;
+      background: #2b2628; border: 2px dashed #6e5a5c; border-radius: 12px;
+      color: #f3ece8; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .palettes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .pal-btn {
+      padding: 10px 8px; border-radius: 10px; border: 2px solid transparent;
+      font-size: 12px; font-weight: 700; text-align: center; cursor: pointer;
+    }
+    .pal-btn.active { border-color: #fff; }
+    button.main-btn {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, #9b6b6c, #c08a84);
+      color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    button.secondary-btn {
+      width: 100%; padding: 11px; border: 1px solid #4a4144; border-radius: 12px;
+      background: #2a2527; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px;
+    }
+    #statusBar { font-size: 12px; color: #e2b8b5; margin-top: 8px; min-height: 16px; }
+    .eraser-stage {
+      width: 100%; max-width: 320px; margin: 6px auto 0; border-radius: 12px; overflow: hidden;
+      border: 1px solid #4a4144;
+      background-image:
+        linear-gradient(45deg, #2d282a 25%, transparent 25%),
+        linear-gradient(-45deg, #2d282a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2d282a 75%),
+        linear-gradient(-45deg, transparent 75%, #2d282a 75%);
+      background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #191617;
+    }
+    canvas#eraserCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+    .range-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: #d6ccc8; }
+    .range-row input[type="range"] { flex: 1; margin: 0; }
+    .slide-card {
+      background: #141214; border: 1px solid #352f32; border-radius: 14px;
+      padding: 10px; margin-bottom: 14px; text-align: center;
+    }
+    .slide-title { font-size: 12px; color: #d8c2bf; font-weight: 700; margin-bottom: 8px; }
+    .slide-card canvas { width: 100%; max-width: 330px; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <h1>WB Card Studio <span class="badge">СЕРИЯ 3 СЛАЙДА</span></h1>
+
+  <div class="card">
+    <label>1. Фото браслета</label>
+    <label class="upload-btn" for="photoInput" id="uploadLabel">📷 Загрузить фото браслета</label>
+    <input type="file" id="photoInput" accept="image/*" />
+
+    <div class="row-2" style="margin-top:10px;">
+      <div>
+        <label>Удаление фона</label>
+        <select id="cutMode">
+          <option value="local">В браузере (бесплатно)</option>
+          <option value="removebg">API remove.bg</option>
+          <option value="none">Без вырезки</option>
+        </select>
+      </div>
+      <div>
+        <label>Диаметр бусин</label>
+        <input type="text" id="sizeInput" value="8 ММ" />
+      </div>
+    </div>
+
+    <div id="apiBox" class="hidden">
+      <label>Ключ remove.bg</label>
+      <input type="password" id="apiKeyInput" placeholder="Вставьте API key" />
+    </div>
+    <button class="main-btn" id="cutBtn">✂️ Вырезать фон</button>
+    <div id="statusBar"></div>
+  </div>
+
+  <div class="card">
+    <label>2. Ручной ластик (дочистка краёв)</label>
+    <div class="eraser-stage">
+      <canvas id="eraserCanvas" width="600" height="600"></canvas>
+    </div>
+    <div class="range-row">
+      <span>Кисть:</span>
+      <input type="range" id="brushSize" min="6" max="80" value="26" />
+      <span id="brushValue">26px</span>
+    </div>
+    <div class="row-2" style="margin-top:6px;">
+      <button class="secondary-btn" id="undoBtn">↩ Отменить</button>
+      <button class="secondary-btn" id="resetBtn">↺ Сбросить</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>3. Тип камня / авто-тексты</label>
+    <select id="stonePreset">
+      <option value="rhodonite">Родонит (любовь и гармония)</option>
+      <option value="lava">Лава и гематит (сила и защита)</option>
+      <option value="agate">Агат (баланс и удача)</option>
+      <option value="quartz">Розовый кварц (нежность и тепло)</option>
+    </select>
+    <button class="secondary-btn" id="autoTextBtn" style="margin-top:0; margin-bottom:10px;">✨ Придумать преимущества заново</button>
+
+    <label>Название браслета (для обложки)</label>
+    <input type="text" id="titleInput" value="БРАСЛЕТ | ИЗ РОДОНИТА" />
+
+    <label>4. Палитра и шрифт</label>
+    <div class="palettes">
+      <div class="pal-btn active" data-pal="rose" style="background:#f3e8e2; color:#4a2b2b;">Пыльная роза</div>
+      <div class="pal-btn" data-pal="sage" style="background:#e9efe9; color:#2b3d31;">Шалфей и лён</div>
+      <div class="pal-btn" data-pal="gold" style="background:#f4efe6; color:#3b2f21;">Тёплый песок</div>
+      <div class="pal-btn" data-pal="plum" style="background:#261224; color:#f6e4ea;">Слива и пудра</div>
+    </div>
+
+    <select id="fontSelect">
+      <option value="serif">Элегантная антиква (как в образце)</option>
+      <option value="sans">Современный минимализм</option>
+    </select>
+
+    <button class="main-btn" id="renderAllBtn">🎨 Собрать все 3 карточки</button>
+  </div>
+
+  <div class="card">
+    <div class="slide-card">
+      <div class="slide-title">Слайд 1 — Обложка и свойства</div>
+      <canvas id="c1" width="900" height="1200"></canvas>
+      <button class="secondary-btn" data-dl="c1" data-name="wb-slide-1.png">⬇️ Скачать слайд 1</button>
+    </div>
+
+    <div class="slide-card">
+      <div class="slide-title">Слайд 2 — Размер и оттенок</div>
+      <canvas id="c2" width="900" height="1200"></canvas>
+      <button class="secondary-btn" data-dl="c2" data-name="wb-slide-2.png">⬇️ Скачать слайд 2</button>
+    </div>
+
+    <div class="slide-card">
+      <div class="slide-title">Слайд 3 — Легенды и смысл</div>
+      <canvas id="c3" width="900" height="1200"></canvas>
+      <button class="secondary-btn" data-dl="c3" data-name="wb-slide-3.png">⬇️ Скачать слайд 3</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { removeBackground } from 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+
+    const eraserCanvas = document.getElementById('eraserCanvas');
+    const eCtx = eraserCanvas.getContext('2d');
+    const photoInput = document.getElementById('photoInput');
+    const uploadLabel = document.getElementById('uploadLabel');
+    const cutMode = document.getElementById('cutMode');
+    const apiBox = document.getElementById('apiBox');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const statusBar = document.getElementById('statusBar');
+    const sizeInput = document.getElementById('sizeInput');
+    const titleInput = document.getElementById('titleInput');
+    const stonePreset = document.getElementById('stonePreset');
+    const fontSelect = document.getElementById('fontSelect');
+    const brushSizeInput = document.getElementById('brushSize');
+    const brushValue = document.getElementById('brushValue');
+
+    const palettes = {
+      rose: { bg1: '#f7f0ec', bg2: '#eadad3', card: 'rgba(255,250,247,0.88)', accent: '#9b676a', dark: '#3e2320', muted: '#7a5c58', footerText: '#fff8f5' },
+      sage: { bg1: '#f2f5f1', bg2: '#dce5d9', card: 'rgba(250,253,249,0.9)', accent: '#5f7a65', dark: '#243528', muted: '#566b5b', footerText: '#f7fbf6' },
+      gold: { bg1: '#f7f2e9', bg2: '#e7dac5', card: 'rgba(255,252,246,0.9)', accent: '#a07d52', dark: '#3a2b1c', muted: '#6e5a44', footerText: '#fffaf2' },
+      plum: { bg1: '#1d101c', bg2: '#3a1f36', card: 'rgba(255,244,248,0.12)', accent: '#c48394', dark: '#fdf0f4', muted: '#d8bcc5', footerText: '#fff5f8' }
+    };
+
+    const textBank = {
+      rhodonite: {
+        title: 'БРАСЛЕТ | ИЗ РОДОНИТА',
+        lead: 'Родонит — камень любви, гармонии и внутреннего баланса. Помогает справляться со стрессом и наполняет энергией.',
+        features: [
+          ['Любовь и гармония', 'Привлекает тепло и взаимопонимание'],
+          ['Эмоциональный баланс', 'Снимает стресс и тревогу'],
+          ['Защита и поддержка', 'Оберегает от негатива'],
+          ['Энергия дня', 'Наполняет силами и вдохновением']
+        ],
+        legends: [
+          ['КАМЕНЬ ЛЮБВИ', 'Считается, что родонит притягивает искренние чувства и помогает укреплять отношения.'],
+          ['КАМЕНЬ ГАРМОНИИ', 'Дарит душевное равновесие, помогает сохранять спокойствие в суете.'],
+          ['КАМЕНЬ ЗАЩИТЫ', 'Создаёт ощущение внутренней опоры и мягко защищает от лишнего напряжения.']
+        ],
+        quote: 'Любовь к себе и миру вокруг начинается внутри нас'
+      },
+      lava: {
+        title: 'БРАСЛЕТ | ИЗ ЛАВЫ',
+        lead: 'Вулканическая лава — символ стойкости, мужской и женской силы. Отлично сочетается с повседневным и деловым стилем.',
+        features: [
+          ['Сила природы', 'Настоящий пористый камень'],
+          ['Эффект арома', 'Удерживает каплю эфирного масла'],
+          ['Крепкая резинка', 'Комфортно сидит на запястье'],
+          ['Стильный акцент', 'Подходит под любой образ']
+        ],
+        legends: [
+          ['КАМЕНЬ СИЛЫ', 'Лава хранит энергию земли и помогает уверенно идти к своим целям.'],
+          ['КАМЕНЬ СПОКОЙСТВИЯ', 'Помогает не распыляться и держать фокус на важном каждый день.'],
+          ['КАМЕНЬ ЗАЩИТЫ', 'Традиционно считается сильным личным оберегом в дороге и делах.']
+        ],
+        quote: 'Твоя спокойная уверенность и характер в каждой детали'
+      },
+      agate: {
+        title: 'БРАСЛЕТ | ИЗ АГАТА',
+        lead: 'Агат — один из самых красивых природных камней с неповторимым рисунком каждой бусины.',
+        features: [
+          ['Уникальный узор', 'Нет двух одинаковых бусин'],
+          ['Баланс и удача', 'Символ уверенного выбора'],
+          ['Приятный вес', 'Комфортно носить весь день'],
+          ['Идея подарка', 'Готовое решение со смыслом']
+        ],
+        legends: [
+          ['КАМЕНЬ УДАЧИ', 'Помогает находить верные решения и привлекает благоприятные события.'],
+          ['КАМЕНЬ БАЛАНСА', 'Уравновешивает эмоции и добавляет внутренней стабильности.'],
+          ['КАМЕНЬ ДОЛГОЛЕТИЯ', 'С древности агат носили как талисман здоровья и благополучия.']
+        ],
+        quote: 'Природная красота, которая всегда остаётся в моде'
+      },
+      quartz: {
+        title: 'БРАСЛЕТ | ИЗ КВАРЦА',
+        lead: 'Нежный оттенок кварца подчёркивает женственность, лёгкость и естественное сияние образа.',
+        features: [
+          ['Нежный оттенок', 'Гармонично сочетается с одеждой'],
+          ['Природный блеск', 'Тщательно отполированные бусины'],
+          ['Лёгкая посадка', 'Не цепляется и не мешает руке'],
+          ['Тёплый подарок', 'Для себя и близких людей']
+        ],
+        legends: [
+          ['КАМЕНЬ НЕЖНОСТИ', 'Ассоциируется с теплом, заботой и добрым отношением к себе.'],
+          ['КАМЕНЬ ВДОХНОВЕНИЯ', 'Поддерживает творческое настроение и лёгкость в общении.'],
+          ['КАМЕНЬ УЮТА', 'Создаёт спокойную атмосферу и напоминает о самом светлом.']
+        ],
+        quote: 'Маленькая деталь, которая делает день светлее'
+      }
+    };
+
+    let currentPal = 'rose';
+    let rawFile = null;
+    let baseImg = null;
+    let isDrawing = false, lastPos = null, undoStack = [];
+
+    const savedKey = localStorage.getItem('removebg_key');
+    if (savedKey) apiKeyInput.value = savedKey;
+
+    cutMode.addEventListener('change', () => apiBox.classList.toggle('hidden', cutMode.value !== 'removebg'));
+    apiKeyInput.addEventListener('input', () => localStorage.setItem('removebg_key', apiKeyInput.value.trim()));
+    brushSizeInput.addEventListener('input', () => { brushValue.textContent = brushSizeInput.value + 'px'; });
+
+    document.querySelectorAll('.pal-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pal-btn').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+        currentPal = btn.dataset.pal;
+        renderAll();
+      });
+    });
+
+    stonePreset.addEventListener('change', () => {
+      titleInput.value = textBank[stonePreset.value].title;
+      renderAll();
+    });
+
+    document.getElementById('autoTextBtn').addEventListener('click', () => {
+      const keys = Object.keys(textBank);
+      const next = keys[(keys.indexOf(stonePreset.value) + 1) % keys.length];
+      stonePreset.value = next;
+      titleInput.value = textBank[next].title;
+      renderAll();
+    });
+
+    [titleInput, sizeInput, fontSelect].forEach(el => el.addEventListener('input', renderAll));
+
+    function loadImg(blob) {
+      return new Promise((res, rej) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); res(img); };
+        img.onerror = rej;
+        img.src = url;
+      });
+    }
+
+    function putIntoEraser(img) {
+      const s = Math.min(1, 900 / Math.max(img.width, img.height));
+      eraserCanvas.width = Math.round(img.width * s);
+      eraserCanvas.height = Math.round(img.height * s);
+      eCtx.clearRect(0, 0, eraserCanvas.width, eraserCanvas.height);
+      eCtx.drawImage(img, 0, 0, eraserCanvas.width, eraserCanvas.height);
+      undoStack = [];
+    }
+
+    function pushUndo() {
+      if (undoStack.length >= 10) undoStack.shift();
+      undoStack.push(eCtx.getImageData(0, 0, eraserCanvas.width, eraserCanvas.height));
+    }
+
+    function ptr(ev) {
+      const r = eraserCanvas.getBoundingClientRect();
+      return {
+        x: (ev.clientX - r.left) * (eraserCanvas.width / r.width),
+        y: (ev.clientY - r.top) * (eraserCanvas.height / r.height)
+      };
+    }
+
+    function eraseSeg(a, b) {
+      eCtx.save();
+      eCtx.globalCompositeOperation = 'destination-out';
+      eCtx.lineCap = 'round'; eCtx.lineJoin = 'round';
+      eCtx.lineWidth = Number(brushSizeInput.value) * (eraserCanvas.width / 320);
+      eCtx.beginPath(); eCtx.moveTo(a.x, a.y); eCtx.lineTo(b.x, b.y); eCtx.stroke();
+      eCtx.restore();
+    }
+
+    eraserCanvas.addEventListener('pointerdown', ev => {
+      if (!baseImg) return;
+      ev.preventDefault(); eraserCanvas.setPointerCapture(ev.pointerId);
+      pushUndo(); isDrawing = true; lastPos = ptr(ev);
+      eraseSeg(lastPos, { x: lastPos.x + 0.1, y: lastPos.y + 0.1 });
+    });
+    eraserCanvas.addEventListener('pointermove', ev => {
+      if (!isDrawing) return;
+      ev.preventDefault();
+      const p = ptr(ev); eraseSeg(lastPos, p); lastPos = p;
+    });
+    const endDraw = () => { if (!isDrawing) return; isDrawing = false; renderAll(); };
+    eraserCanvas.addEventListener('pointerup', endDraw);
+    eraserCanvas.addEventListener('pointercancel', endDraw);
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (!undoStack.length) return;
+      eCtx.putImageData(undoStack.pop(), 0, 0);
+      renderAll();
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!baseImg) return;
+      putIntoEraser(baseImg);
+      renderAll();
+    });
+
+    photoInput.addEventListener('change', async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      rawFile = f;
+      uploadLabel.textContent = '✅ ' + f.name;
+      baseImg = await loadImg(f);
+      putIntoEraser(baseImg);
+      renderAll();
+    });
+
+    document.getElementById('cutBtn').addEventListener('click', async () => {
+      if (!rawFile) { statusBar.textContent = 'Сначала загрузи фото браслета.'; return; }
+      try {
+        if (cutMode.value === 'none') {
+          baseImg = await loadImg(rawFile);
+        } else if (cutMode.value === 'local') {
+          statusBar.textContent = 'Вырезаю фон в браузере...';
+          const blob = await removeBackground(rawFile);
+          baseImg = await loadImg(blob);
+          statusBar.textContent = 'Готово! При необходимости дочисти края ластиком.';
+        } else {
+          const key = apiKeyInput.value.trim();
+          if (!key) throw new Error('Введи ключ remove.bg');
+          statusBar.textContent = 'Отправляю в remove.bg...';
+          const form = new FormData();
+          form.append('image_file', rawFile); form.append('size', 'auto');
+          const res = await fetch('https://api.remove.bg/v1.0/removebg', {
+            method: 'POST', headers: { 'X-Api-Key': key }, body: form
+          });
+          if (!res.ok) throw new Error('Ошибка remove.bg: ' + res.status);
+          baseImg = await loadImg(await res.blob());
+          statusBar.textContent = 'Фон вырезан через remove.bg.';
+        }
+        putIntoEraser(baseImg);
+        renderAll();
+      } catch (err) {
+        statusBar.textContent = err.message;
+      }
+    });
+
+    function titleFont(size, weight = 700) {
+      return fontSelect.value === 'serif'
+        ? `${weight} ${size}px 'Cormorant Garamond', Georgia, serif`
+        : `${weight} ${size}px 'Montserrat', sans-serif`;
+    }
+
+    function rr(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function wrapText(ctx, text, x, y, maxW, lineH) {
+      const words = text.split(' ');
+      let line = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = line + words[i] + ' ';
+        if (ctx.measureText(test).width > maxW && i > 0) {
+          ctx.fillText(line.trim(), x, y);
+          line = words[i] + ' ';
+          y += lineH;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line.trim(), x, y);
+      return y;
+    }
+
+    function drawBg(ctx, p) {
+      const g = ctx.createLinearGradient(0, 0, 900, 1200);
+      g.addColorStop(0, p.bg1); g.addColorStop(1, p.bg2);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 900, 1200);
+    }
+
+    function drawHeartDivider(ctx, cx, y, p, w = 220) {
+      ctx.save();
+      ctx.strokeStyle = p.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - w, y); ctx.lineTo(cx - 20, y);
+      ctx.moveTo(cx + 20, y); ctx.lineTo(cx + w, y);
+      ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = p.accent;
+      ctx.font = '600 22px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('♥', cx, y + 7);
+      ctx.restore();
+    }
+
+    function drawBracelet(ctx, cx, cy, maxW, maxH) {
+      if (!baseImg) return;
+      const s = Math.min(maxW / eraserCanvas.width, maxH / eraserCanvas.height);
+      const dw = eraserCanvas.width * s, dh = eraserCanvas.height * s;
+      ctx.save();
+      ctx.shadowColor = 'rgba(40, 20, 20, 0.25)';
+      ctx.shadowBlur = 32; ctx.shadowOffsetY = 18;
+      ctx.drawImage(eraserCanvas, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    function drawSlide1() {
+      const ctx = document.getElementById('c1').getContext('2d');
+      const p = palettes[currentPal];
+      const data = textBank[stonePreset.value];
+      drawBg(ctx, p);
+
+      const parts = (titleInput.value.trim() || data.title).split('|').map(s => s.trim());
+      ctx.textAlign = 'left';
+      ctx.fillStyle = p.dark; ctx.font = titleFont(78, 700);
+      ctx.fillText(parts[0] || 'БРАСЛЕТ', 48, 108);
+      ctx.fillStyle = p.accent; ctx.font = titleFont(58, 600);
+      ctx.fillText(parts[1] || 'ИЗ КАМНЯ', 48, 168);
+      drawHeartDivider(ctx, 210, 196, p, 150);
+
+      rr(ctx, 48, 224, 340, 44, 22);
+      ctx.fillStyle = p.accent; ctx.fill();
+      ctx.fillStyle = p.footerText; ctx.font = '600 18px Montserrat, sans-serif';
+      ctx.fillText('НАТУРАЛЬНЫЙ КАМЕНЬ', 74, 252);
+
+      ctx.fillStyle = p.muted; ctx.font = '500 21px Montserrat, sans-serif';
+      wrapText(ctx, data.lead, 48, 314, 340, 30);
+
+      // Подставка под браслет справа
+      ctx.save();
+      ctx.beginPath(); ctx.arc(645, 340, 220, 0, Math.PI * 2);
+      ctx.fillStyle = p.card; ctx.fill();
+      ctx.strokeStyle = p.accent; ctx.globalAlpha = 0.25; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+      drawBracelet(ctx, 645, 340, 370, 370);
+
+      // 4 свойства
+      ctx.textAlign = 'center'; ctx.fillStyle = p.dark;
+      ctx.font = titleFont(38, 700); ctx.fillText('СВОЙСТВА КАМНЯ', 450, 625);
+      drawHeartDivider(ctx, 450, 648, p, 260);
+
+      rr(ctx, 40, 680, 820, 320, 28);
+      ctx.fillStyle = p.card; ctx.fill();
+
+      const icons = ['♡', '✦', '🛡', '◈'];
+      data.features.forEach((f, i) => {
+        const cx = 142 + i * 205;
+        ctx.beginPath(); ctx.arc(cx, 745, 42, 0, Math.PI * 2);
+        ctx.fillStyle = p.bg2; ctx.fill();
+        ctx.fillStyle = p.accent; ctx.font = '700 32px sans-serif'; ctx.fillText(icons[i], cx, 756);
+        ctx.fillStyle = p.dark; ctx.font = '700 18px Montserrat, sans-serif';
+        wrapText(ctx, f[0].toUpperCase(), cx, 818, 175, 22);
+        ctx.fillStyle = p.muted; ctx.font = '500 15px Montserrat, sans-serif';
+        wrapText(ctx, f[1], cx, 875, 175, 20);
+      });
+
+      // Нижняя лента
+      rr(ctx, 40, 1040, 820, 110, 24);
+      ctx.fillStyle = p.accent; ctx.fill();
+      ctx.fillStyle = p.footerText; ctx.textAlign = 'center';
+      ctx.font = '600 20px Montserrat, sans-serif';
+      ctx.fillText('НАТУРАЛЬНЫЙ КАМЕНЬ   •   РУЧНАЯ РАБОТА   •   ПОДАРОК', 450, 1102);
+    }
+
+    function drawSlide2() {
+      const ctx = document.getElementById('c2').getContext('2d');
+      const p = palettes[currentPal];
+      drawBg(ctx, p);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = p.dark; ctx.font = titleFont(78, 700); ctx.fillText('РАЗМЕР', 48, 108);
+      ctx.fillStyle = p.accent; ctx.font = titleFont(62, 600); ctx.fillText('И ОТТЕНОК', 48, 168);
+      drawHeartDivider(ctx, 210, 196, p, 150);
+      ctx.fillStyle = p.muted; ctx.font = '500 26px Montserrat, sans-serif';
+      ctx.fillText('важные детали', 48, 240);
+
+      // Крупный браслет справа
+      ctx.save();
+      ctx.beginPath(); ctx.arc(645, 560, 240, 0, Math.PI * 2);
+      ctx.fillStyle = p.card; ctx.fill();
+      ctx.restore();
+      drawBracelet(ctx, 645, 560, 420, 420);
+
+      // Карточка диаметра
+      rr(ctx, 48, 290, 330, 340, 28);
+      ctx.fillStyle = p.card; ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = p.muted; ctx.font = '600 20px Montserrat, sans-serif';
+      ctx.fillText('ДИАМЕТР БУСИН', 213, 395);
+      ctx.fillStyle = p.accent; ctx.font = titleFont(64, 700);
+      ctx.fillText(sizeInput.value.trim() || '8 ММ', 213, 470);
+      ctx.fillStyle = p.dark; ctx.font = '500 18px Montserrat, sans-serif';
+      wrapText(ctx, 'Оптимальный размер для комфортной носки и выразительного образа', 213, 535, 270, 24);
+
+      // Карточка про оттенки
+      rr(ctx, 48, 660, 330, 320, 28);
+      ctx.fillStyle = p.accent; ctx.fill();
+      ctx.fillStyle = p.footerText; ctx.font = '700 22px Montserrat, sans-serif';
+      wrapText(ctx, 'ОТТЕНКИ МОГУТ ОТЛИЧАТЬСЯ ОТ ФОТО', 213, 745, 260, 28);
+      ctx.font = '500 18px Montserrat, sans-serif';
+      wrapText(ctx, 'Каждый камень уникален — природный рисунок слегка различается', 213, 845, 260, 25);
+
+      // Нижний баннер
+      rr(ctx, 48, 1025, 804, 120, 60);
+      ctx.fillStyle = p.card; ctx.fill();
+      ctx.fillStyle = p.dark; ctx.font = titleFont(38, 700);
+      ctx.fillText('УНИКАЛЬНЫЙ ПОДАРОК', 450, 1082);
+      ctx.fillStyle = p.muted; ctx.font = '500 22px Montserrat, sans-serif';
+      ctx.fillText('для себя и ваших близких ♥', 450, 1118);
+    }
+
+    function drawSlide3() {
+      const ctx = document.getElementById('c3').getContext('2d');
+      const p = palettes[currentPal];
+      const data = textBank[stonePreset.value];
+      drawBg(ctx, p);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = p.dark; ctx.font = titleFont(66, 700); ctx.fillText('ЛЕГЕНДЫ', 48, 106);
+      ctx.fillStyle = p.accent; ctx.font = titleFont(64, 600);
+      ctx.fillText((titleInput.value.split('|')[1] || 'КАМНЯ').trim(), 48, 168);
+      drawHeartDivider(ctx, 210, 198, p, 150);
+
+      let y = 250;
+      const icons = ['♥', '✦', '🛡'];
+      data.legends.forEach((item, i) => {
+        rr(ctx, 48, y, 470, 220, 26);
+        ctx.fillStyle = p.card; ctx.fill();
+        ctx.beginPath(); ctx.arc(124, y + 110, 48, 0, Math.PI * 2);
+        ctx.fillStyle = p.bg2; ctx.fill();
+        ctx.textAlign = 'center'; ctx.fillStyle = p.accent; ctx.font = '700 36px sans-serif';
+        ctx.fillText(icons[i], 124, y + 123);
+
+        ctx.textAlign = 'left'; ctx.fillStyle = p.accent;
+        ctx.font = '700 21px Montserrat, sans-serif'; ctx.fillText(item[0], 195, y + 66);
+        ctx.fillStyle = p.dark; ctx.font = '500 18px Montserrat, sans-serif';
+        wrapText(ctx, item[1], 195, y + 106, 295, 25);
+        y += 248;
+      });
+
+      drawBracelet(ctx, 710, 610, 320, 420);
+
+      rr(ctx, 48, 1015, 804, 130, 28);
+      ctx.fillStyle = p.accent; ctx.fill();
+      ctx.textAlign = 'left'; ctx.fillStyle = p.footerText;
+      ctx.font = titleFont(34, 700); ctx.fillText('ЭНЕРГИЯ ПРИРОДЫ', 90, 1068);
+      ctx.font = '500 20px Montserrat, sans-serif';
+      wrapText(ctx, data.quote + ' ♥', 90, 1105, 720, 26);
+    }
+
+    function renderAll() {
+      drawSlide1();
+      drawSlide2();
+      drawSlide3();
+    }
+
+    document.getElementById('renderAllBtn').addEventListener('click', renderAll);
+    document.querySelectorAll('[data-dl]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const c = document.getElementById(btn.dataset.dl);
+        const a = document.createElement('a');
+        a.download = btn.dataset.name;
+        a.href = c.toDataURL('image/png');
+        a.click();
+      });
+    });
+
+    document.fonts.ready.then(renderAll);
+    renderAll();
+  </script>
+</body>
+</html>
